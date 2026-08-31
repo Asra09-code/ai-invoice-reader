@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Post,
+  Query,
   UploadedFile,
   UseInterceptors,
   BadRequestException,
@@ -24,7 +25,349 @@ export class InvoiceController {
   // GET /invoice
   // Open invoice upload page
   // =====================================================
+// ==========================================
+// SEARCH INVOICE PAGE
+// ==========================================
 
+@Get('search')
+searchPage() {
+
+  return `
+    <!DOCTYPE html>
+
+    <html>
+
+    <head>
+
+      <title>Search Invoice</title>
+
+      <style>
+
+        body {
+          font-family: Arial, sans-serif;
+          background: #f4f6f8;
+          padding: 50px;
+        }
+
+        .container {
+          max-width: 600px;
+          margin: auto;
+          background: white;
+          padding: 30px;
+          border-radius: 10px;
+          box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+          text-align: center;
+        }
+
+        input {
+          width: 100%;
+          padding: 12px;
+          margin-top: 15px;
+          box-sizing: border-box;
+        }
+
+        button {
+          margin-top: 20px;
+          padding: 12px 20px;
+          background: #007bff;
+          color: white;
+          border: none;
+          border-radius: 5px;
+          cursor: pointer;
+        }
+
+      </style>
+
+    </head>
+
+    <body>
+
+      <div class="container">
+
+        <h1>Search Invoice</h1>
+
+        <form
+          action="/invoice/search"
+          method="GET"
+        >
+
+          <label>
+            Enter Tax ID / GSTIN
+          </label>
+
+          <input
+            type="text"
+            name="taxId"
+            placeholder="Enter GSTIN / Tax ID"
+            required
+          />
+
+          <button type="submit">
+            Search Invoice
+          </button>
+
+        </form>
+
+      </div>
+
+    </body>
+
+    </html>
+  `;
+}
+// ==========================================
+// SEARCH INVOICE BY TAX ID
+// ==========================================
+
+@Get('search-result')
+async searchInvoice(
+  @Query('taxId') taxId: string,
+) {
+
+  if (!taxId) {
+
+    throw new BadRequestException(
+      'Tax ID is required',
+    );
+
+  }
+
+  const invoice =
+    await this.invoiceService.searchInvoiceByTaxId(
+      taxId,
+    );
+
+  return `
+    <!DOCTYPE html>
+
+    <html>
+
+    <head>
+
+      <title>Invoice Details</title>
+
+      <style>
+
+        body {
+          font-family: Arial, sans-serif;
+          background: #f4f6f8;
+          padding: 40px;
+        }
+
+        .container {
+          max-width: 1000px;
+          margin: auto;
+          background: white;
+          padding: 30px;
+          border-radius: 10px;
+          box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .section {
+          margin-top: 25px;
+          padding: 20px;
+          background: #f5f5f5;
+          border-radius: 8px;
+        }
+
+        .row {
+          margin: 10px 0;
+        }
+
+        table {
+          width: 100%;
+          border-collapse: collapse;
+          margin-top: 15px;
+        }
+
+        th, td {
+          border: 1px solid #ddd;
+          padding: 10px;
+          text-align: left;
+        }
+
+        th {
+          background: #eee;
+        }
+
+        a {
+          display: inline-block;
+          margin-top: 20px;
+          padding: 10px 15px;
+          background: #007bff;
+          color: white;
+          text-decoration: none;
+          border-radius: 5px;
+        }
+
+      </style>
+
+    </head>
+
+    <body>
+
+      <div class="container">
+
+        <h1>Invoice Details</h1>
+
+        <div class="section">
+
+          <h2>Company Information</h2>
+
+          <div class="row">
+            <strong>Company Name:</strong>
+            ${invoice.companyName}
+          </div>
+
+          <div class="row">
+            <strong>GSTIN / Tax ID:</strong>
+            ${invoice.gstin}
+          </div>
+
+          <div class="row">
+            <strong>Address:</strong>
+            ${invoice.address}
+          </div>
+
+          <div class="row">
+            <strong>Sold By Party:</strong>
+            ${invoice.soldByParty}
+          </div>
+
+          <div class="row">
+            <strong>Ship By Party:</strong>
+            ${invoice.shipByParty}
+          </div>
+
+        </div>
+
+        <div class="section">
+
+          <h2>Invoice Information</h2>
+
+          <div class="row">
+            <strong>Invoice Number:</strong>
+            ${invoice.invoiceNumber}
+          </div>
+
+          <div class="row">
+            <strong>Invoice Date:</strong>
+            ${invoice.invoiceDate}
+          </div>
+
+          <div class="row">
+            <strong>Due Date:</strong>
+            ${invoice.dueDate}
+          </div>
+
+          <div class="row">
+            <strong>Bill To:</strong>
+            ${invoice.billTo}
+          </div>
+
+        </div>
+
+        <div class="section">
+
+          <h2>Items</h2>
+
+          <table>
+
+            <tr>
+              <th>Item</th>
+              <th>Quantity</th>
+              <th>Rate</th>
+              <th>Amount</th>
+            </tr>
+
+            ${invoice.items.map((item: any) => `
+
+              <tr>
+
+                <td>
+                  ${item.name}
+                </td>
+
+                <td>
+                  ${item.quantity}
+                </td>
+
+                <td>
+                  ${item.rate}
+                </td>
+
+                <td>
+                  ${item.amount}
+                </td>
+
+              </tr>
+
+            `).join('')}
+
+          </table>
+
+        </div>
+
+        <div class="section">
+
+          <h2>Tax & Amount</h2>
+
+          <div class="row">
+            <strong>Subtotal:</strong>
+            ${invoice.subtotal}
+          </div>
+
+          <div class="row">
+            <strong>CGST:</strong>
+            ${invoice.cgst}
+          </div>
+
+          <div class="row">
+            <strong>SGST:</strong>
+            ${invoice.sgst}
+          </div>
+
+          <div class="row">
+            <strong>IGST:</strong>
+            ${invoice.igst}
+          </div>
+
+          <div class="row">
+            <strong>Grand Total:</strong>
+            ${invoice.grandTotal}
+          </div>
+
+          <div class="row">
+            <strong>Currency:</strong>
+            ${invoice.currency}
+          </div>
+
+        </div>
+
+        <div class="section">
+
+          <h2>Payment Terms</h2>
+
+          <p>
+            ${invoice.paymentTerms}
+          </p>
+
+        </div>
+
+        <a href="/invoice/search">
+          Search Another Invoice
+        </a>
+
+      </div>
+
+    </body>
+
+    </html>
+  `;
+}
   @Get()
   uploadPage() {
     return `
@@ -116,11 +459,11 @@ export class InvoiceController {
           >
 
             <input
-              type="file"
-              name="file"
-              accept=".pdf,.png,.jpg,.jpeg"
-              required
-            />
+  type="file"
+  name="file"
+  accept=".pdf,.png,.jpeg,.jpg,.webp,.docx,.doc"
+  required
+/>
 
             <button type="submit">
               Upload Invoice
@@ -162,11 +505,14 @@ export class InvoiceController {
 
       fileFilter: (req, file, callback) => {
         const allowedExtensions = [
-          '.pdf',
-          '.png',
-          '.jpg',
-          '.jpeg',
-        ];
+  '.pdf',
+  '.png',
+  '.jpeg',
+  '.jpg',
+  '.webp',
+  '.docx',
+  '.doc',
+];
 
         const extension = extname(
           file.originalname,
@@ -336,8 +682,41 @@ export class InvoiceController {
           th {
             background: #e9ecef;
           }
+            .table-container {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: 20px;
+}
+
+table {
+  width: 100%;
+  min-width: 1800px;
+  border-collapse: collapse;
+  background: white;
+}
+
+th {
+  background: #e9ecef;
+  color: #111;
+  font-weight: bold;
+  padding: 12px;
+  border: 1px solid #ccc;
+  text-align: left;
+  white-space: nowrap;
+}
+
+td {
+  padding: 12px;
+  border: 1px solid #ccc;
+  white-space: nowrap;
+}
+
+tr:nth-child(even) {
+  background: #f8f9fa;
+}
 
           .ai-result {
+          
             background: #eef6ff;
             padding: 20px;
             border-radius: 8px;
@@ -517,68 +896,186 @@ export class InvoiceController {
           </div>
 
 
-          <!-- =========================================
-               ITEMS
-          ========================================== -->
+         <!-- =========================================
+     INVOICE ITEMS
+========================================== -->
 
-          <h2>Invoice Items</h2>
+<h2>Invoice Items</h2>
 
-          <div class="section">
+<div class="table-container">
 
-            <table>
+  <table>
 
-              <thead>
+    <thead>
+      <tr>
+        <th>S.No</th>
+        <th>Item Name</th>
+        <th>Description</th>
+        <th>Quantity</th>
+        <th>Unit</th>
+        <th>Rate per Unit</th>
+        <th>Total Rate</th>
+        <th>Currency</th>
+        <th>Discount %</th>
+        <th>Discount Amount per Item</th>
+        <th>Total Discount</th>
+        <th>Tax %</th>
+        <th>Tax Amount per Item</th>
+        <th>Total Tax</th>
+        <th>Total Final Amount</th>
+      </tr>
+    </thead>
 
+    <tbody>
+
+      ${
+        result.invoiceData.items
+          ?.map(
+            (item: any, index: number) => {
+
+              const quantity =
+                item.quantity ??
+                item.qty ??
+                0;
+
+              const rate =
+                item.ratePerUnit ??
+                item.rate ??
+                0;
+
+              const amount =
+                item.totalRate ??
+                item.amount ??
+                0;
+
+              const discountPercentage =
+                item.discountPercentage ??
+                item.discountPercent ??
+                0;
+
+              const discountAmount =
+                item.discountAmountPerItem ??
+                item.discountAmount ??
+                0;
+
+              const totalDiscount =
+                item.totalDiscount ??
+                0;
+
+              const taxPercentage =
+                item.taxPercentage ??
+                item.taxPercent ??
+                0;
+
+              const taxAmount =
+                item.taxAmountPerItem ??
+                item.taxAmount ??
+                0;
+
+              const totalTax =
+                item.totalTax ??
+                0;
+
+              const finalAmount =
+                item.totalFinalAmount ??
+                amount;
+
+              const itemName =
+                item.itemName ??
+                item.name ??
+                'Not available';
+
+              const description =
+                item.description ??
+                item.itemDescription ??
+                'Not available';
+
+              const unit =
+                item.unit ??
+                'Not available';
+
+              const currency =
+                item.currency ??
+                result.invoiceData.currency ??
+                'Not available';
+
+              return `
                 <tr>
 
-                  <th>Item</th>
+                  <td>
+                    ${index + 1}
+                  </td>
 
-                  <th>Quantity</th>
+                  <td>
+                    ${itemName}
+                  </td>
 
-                  <th>Rate</th>
+                  <td>
+                    ${description}
+                  </td>
 
-                  <th>Amount</th>
+                  <td>
+                    ${quantity}
+                  </td>
+
+                  <td>
+                    ${unit}
+                  </td>
+
+                  <td>
+                    ${rate}
+                  </td>
+
+                  <td>
+                    ${amount}
+                  </td>
+
+                  <td>
+                    ${currency}
+                  </td>
+
+                  <td>
+                    ${discountPercentage}%
+                  </td>
+
+                  <td>
+                    ${discountAmount}
+                  </td>
+
+                  <td>
+                    ${totalDiscount}
+                  </td>
+
+                  <td>
+                    ${taxPercentage}%
+                  </td>
+
+                  <td>
+                    ${taxAmount}
+                  </td>
+
+                  <td>
+                    ${totalTax}
+                  </td>
+
+                  <td>
+                    ${finalAmount}
+                  </td>
 
                 </tr>
+              `;
+            },
+          )
+          .join('') || ''
+      }
 
-              </thead>
+    </tbody>
 
-              <tbody>
+  </table>
 
-                ${
-                  result.invoiceData.items
-                    .map(
-                      (item) => `
-                        <tr>
+</div>
 
-                          <td>
-                            ${item.name}
-                          </td>
-
-                          <td>
-                            ${item.quantity}
-                          </td>
-
-                          <td>
-                            ₹${item.rate}
-                          </td>
-
-                          <td>
-                            ₹${item.amount}
-                          </td>
-
-                        </tr>
-                      `,
-                    )
-                    .join('')
-                }
-
-              </tbody>
-
-            </table>
-
-          </div>
-
+         
 
           <!-- =========================================
                PAYMENT SUMMARY

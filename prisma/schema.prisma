@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Invoice {
+  id       String @id @default(cuid())
+  fileName String
+  filePath String
+
+  companyName String?
+  gstin       String?
+  address     String?
+  soldByParty String?
+  shipByParty String?
+
+  invoiceNumber String?
+  invoiceDate   String?
+  dueDate       String?
+
+  billTo String?
+
+  subtotal   Float?
+  cgst       Float?
+  sgst       Float?
+  igst       Float?
+  grandTotal Float?
+
+  currency     String?
+  paymentTerms String?
+
+  extractedText String?
+  aiResponse    String?
+
+  items InvoiceItem[]
+}
+
+model InvoiceItem {
+  id        String @id @default(cuid())
+  invoiceId String
+
+  sNo                   Int?
+  itemName              String?
+  description           String?
+  quantity              Float?
+  unit                  String?
+  ratePerUnit           Float?
+  totalRate             Float?
+  currency              String?
+  discountPercentage    Float?
+  discountAmountPerItem Float?
+  totalDiscount         Float?
+  taxPercentage         Float?
+  taxAmountPerItem      Float?
+  totalTax              Float?
+  totalFinalAmount      Float?
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+}
