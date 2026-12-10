@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>AI Invoice Reader</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 30px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .upload-box {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      text-align: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    input[type="file"] {
+      margin: 15px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 12px 25px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 6px;
+      background: #333;
+      color: white;
+    }
+
+    button:hover {
+      background: #555;
+    }
+
+    #loading {
+      display: none;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+
+    .preview {
+      margin-top: 25px;
+    }
+
+    .preview img {
+      max-width: 100%;
+      max-height: 600px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+    }
+
+    #result {
+      margin-top: 30px;
+    }
+
+    .result-card {
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .invoice-details {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .detail {
+      padding: 12px;
+      background: #f7f7f7;
+      border-radius: 5px;
+    }
+
+    .detail strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th,
+    td {
+      border: 1px solid #ccc;
+      padding: 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #eee;
+    }
+
+    .totals {
+      margin-top: 20px;
+      margin-left: auto;
+      max-width: 350px;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    .grand-total {
+      font-size: 20px;
+      font-weight: bold;
+      padding-top: 15px;
+    }
+
+    .error {
+      color: red;
+      background: #ffe5e5;
+      padding: 15px;
+      border-radius: 5px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>AI Handwritten Invoice Reader</h1>
+
+  <div class="upload-box">
+
+    <input
+      type="file"
+      id="invoiceFile"
+      accept="image/*,.pdf"
+    >
+
+    <br>
+
+    <button onclick="extractInvoice()">
+      Extract Invoice
+    </button>
+
+    <div id="loading">
+      Processing invoice... Please wait.
+    </div>
+
+    <div class="preview" id="preview"></div>
+
+  </div>
+
+  <div id="result"></div>
+
+</div>
+
+
+<script>
+
+async function extractInvoice() {
+
+  const fileInput = document.getElementById("invoiceFile");
+  const result = document.getElementById("result");
+  const loading = document.getElementById("loading");
+
+  if (!fileInput.files.length) {
+    alert("Please select an invoice");
+    return;
+  }
+
+  const file = fileInput.files[0];
+
+  const formData = new FormData();
+
+  formData.append("file", file);
+
+  loading.style.display = "block";
+
+  result.innerHTML = "";
+
+  try {
+
+    const response = await fetch(
+      "/invoice/extract",
+      {
+        method: "POST",
+        body: formData
+      }
+    );
+
+    const data = await response.json();
+
+    console.log("API Response:", data);
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || "Extraction failed"
+      );
+    }
+
+    let extracted;
+
+    if (typeof data.extractedData === "string") {
+
+      let cleanJson = data.extractedData
+        .replace(/```json/g, "")
+        .replace(/```/g, "")
+        .trim();
+
+      extracted = JSON.parse(cleanJson);
+
+    } else {
+
+      extracted = data.extractedData;
+
+    }
+
+    displayExtractedInvoice(extracted);
+
+  } catch (error) {
+
+    console.error("Extraction error:", error);
+
+    result.innerHTML = `
+      <div>
+        <h3>Extraction Failed</h3>
+        <p>${error.message}</p>
+      </div>
+    `;
+
+  } finally {
+
+    loading.style.display = "none";
+
+  }
+}
+
+
+function displayExtractedInvoice(invoice) {
+
+  const result =
+    document.getElementById("result");
+
+  let rows = "";
+
+  if (invoice.items) {
+
+    invoice.items.forEach(item => {
+
+      rows += `
+        <tr>
+          <td>${item.description || ""}</td>
+          <td>${item.quantity || ""}</td>
+          <td>${item.unit || ""}</td>
+          <td>${item.rate || ""}</td>
+          <td>${item.amount || ""}</td>
+        </tr>
+      `;
+
+    });
+
+  }
+
+  result.innerHTML = `
+
+    <div class="result-card">
+
+      <h2>Extracted Invoice Data</h2>
+
+      <p>
+        <strong>Vendor:</strong>
+        ${invoice.vendorName || ""}
+      </p>
+
+      <p>
+        <strong>Invoice Number:</strong>
+        ${invoice.invoiceNumber || ""}
+      </p>
+
+      <p>
+        <strong>Invoice Date:</strong>
+        ${invoice.invoiceDate || ""}
+      </p>
+
+      <p>
+        <strong>Due Date:</strong>
+        ${invoice.dueDate || ""}
+      </p>
+
+      <p>
+        <strong>GSTIN:</strong>
+        ${invoice.gstin || ""}
+      </p>
+
+      <p>
+        <strong>Customer:</strong>
+        ${invoice.customerName || ""}
+      </p>
+
+      <h3>Items</h3>
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Unit</th>
+            <th>Rate</th>
+            <th>Amount</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+          ${rows}
+        </tbody>
+
+      </table>
+
+      <div class="totals">
+
+        <p>
+          <strong>Subtotal:</strong>
+          ₹ ${invoice.subtotal || 0}
+        </p>
+
+        <p>
+          <strong>Discount:</strong>
+          ₹ ${invoice.discount || 0}
+        </p>
+
+        <p>
+          <strong>Taxable Amount:</strong>
+          ₹ ${invoice.taxableAmount || 0}
+        </p>
+
+        <p>
+          <strong>GST:</strong>
+          ₹ ${invoice.gst || 0}
+        </p>
+
+        <h3>
+          Grand Total:
+          ₹ ${invoice.grandTotal || 0}
+        </h3>
+
+      </div>
+
+    </div>
+  `;
+}
+
+</script>
+
+</body>
+</html>

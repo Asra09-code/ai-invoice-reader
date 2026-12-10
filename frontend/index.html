@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Multilingual Invoice Reader</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header>
+            <h1>Multilingual Invoice Reader</h1>
+            <p>
+                Upload your invoice or purchase order
+                and extract data automatically.
+            </p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="upload-section">
+
+            <h2>Upload Document</h2>
+
+            <input
+                type="file"
+                id="fileInput"
+                accept=".pdf,.jpg,.jpeg,.png"
+                onchange="showSelectedFile()"
+            >
+
+            <p id="fileStatus">No file selected</p>
+
+            <button type="button" id="extractBtn">
+                Extract Data
+            </button>
+
+            <p id="message"></p>
+
+        </section>
+
+        <!-- Extraction Result Section -->
+        <section id="resultSection" style="display: none;">
+
+            <h2>Document Details</h2>
+
+            <div class="table-container">
+
+                <table>
+                    <tbody id="detailsTable"></tbody>
+                </table>
+
+            </div>
+
+            <h2>Item Details</h2>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Quantity</th>
+                            <th>Unit</th>
+                            <th>Unit Price</th>
+                            <th>Tax</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="itemsTable"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
